@@ -69,6 +69,21 @@ The same disk detects the machine: Kickstart 1.3 to 3.1, A500 to A1200 / 68060.
 
 V14 itself has run in emulators only, earlier versions also on a real A500 and an A1200 with 68060. Not tested: the ending. Areas 11 and 12 only by the picture comparison of the MSX mode.
 
+## The sky gradient
+*Here's one for obviousdisaster: "pinching the background gradient for future use though 😄"*
+
+The sunset on the title uses no bitplanes. The copper gives colour 0 a new value on every line, between a few key colours:
+
+    line:colour   0:002 40:103 100:317 150:639 185:b4a 205:f85 211:fb6, then below the horizon 212:628 218:215 235:102
+
+An A500 has only 16 steps of each of red, green and blue, so half of each line's rounding error is handed on to the next line. That breaks up the
+bands. On AGA machines the copper writes 24-bit colours in two halves instead.
+
+**[examples/sky-gradient](examples/sky-gradient)** has it ready for your own game: how it works in detail, a generator for any colours,
+copper lists for assembler and C, and a complete example with a fade. Nothing of the game is in there.
+
+![the sky: plain 12 bits, 12 bits as done here, 24 bits](examples/sky-gradient/sky.png)
+
 ## Options
 On the options screen (joystick) or at any time with the keys:
 * F1 music: the original, the Amiga soundtrack, or metal (`tools/mkmetal.py`: all sounds synthesised, all riffs our own).
