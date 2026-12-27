@@ -46,7 +46,7 @@ static u16 survive(void) {                      /* one step; returns how much fa
         return k > 200 ? 50 : k >> 2;
     }
     if (running && (Z(0xc400) & 127) == 0x3c && !(Z(0xc405) & 0x80) && !sdead) { sdead = 1; panel(); }
-    if (sdead) panel();                         /* the game now writes that -1 ships are left */
+    if (sdead) { panel(); Z(0xc012) = 0; }      /* the game now has -1 ships: it would send another one, but this was the only one */
     if (sdead && sdead < 110 && ++sdead == 110) { sres = 1; running = 0; }
     return 0;
 }
@@ -103,7 +103,7 @@ static void notice(void) {
         for (i = 0; i < 6; i++) { const u8 *g = glyph8[*s ? gl_of(*s++) : 0]; u8 *q = d + n * 8 * VL + i; for (r = 0; r < 8; r++, q += VL) for (p = 0; p < 4; p++) q[32 * p] = c >> p & 1 ? g[r] : 0; }
     }
 }
-#define VERSION "V14"
+#define VERSION "V16"
 /* below the title: the keys in two columns, as things stand now */
 static void helpbar(void) {
     static u8 last; u8 now = 0x80 | amode | gmode << 2 | bhell << 4; u32 *d = (u32 *)(buf[1] + 212 * BL); u16 n; static const char *g[4] = {"MSX", "AMIGA", "AGA", "AGA+"}, *h[3] = {"OFF", "ON", "SURVIVAL"};
@@ -132,7 +132,7 @@ static void status(const char *s) {             /* the line below the table */
 static void results(void) {
     u8 s[40], i, rank, up = 0; u16 f; u32 *d; u16 *c = cop[0]; const u8 *z = &Z(0xcbf8);
     bsync(); rank = cheated ? 5 : enter(stime, z, Z(0xc081));      /* with the test keys it does not count */
-    wait50(); HWL(0x80) = (u32)dark; HW(0x96) = 0x0020; for (i = 0; i < 16; i++) { HW(0x144 + 8 * (i & 7)) = 0; HW(0x146 + 8 * (i & 7)) = 0; } wait50();     /* nobody needs to see it being drawn */
+    nosprites();     /* nobody needs to see it being drawn */
     bsync(); for (d = (u32 *)buf[0], f = 0; f < 212 * BL / 4; f++) *d++ = 0;
     text8("SURVIVAL", -1, 8, 2, 4); text8("YOU LASTED", -1, 34, 1, 2);
     clock(s, stime); text8((char *)s, -1, 48, 3, 5);
@@ -160,9 +160,10 @@ static void results(void) {
     for (f = 0; f < 3000; f++) {
         wait50(); sound(); *glint = f & 16 ? 0xfe4 : 0xff9;
         if (!pressed()) up = 1; else if (up && f > 40) break;
+        while (kr != kw) { u8 k = kq[kr++ & 15]; if (k == 0x40 || k == 0x44 || k == 0x45 || k == 0x60 || k == 0x61) f = 3000; }      /* SPACE, RETURN, ESC and SHIFT as well */
     }
     while (pressed()) wait50();
-    glint = 0; wait50(); HWL(0x80) = (u32)dark; HW(0x96) = 0x8020; dfull[0] = dfull[1] = 1; stale = 0; sfire = 80; recolour = 2; gver++; if (!amode) sound();
+    nokeys(); glint = 0; wait50(); HWL(0x80) = (u32)dark; HW(0x96) = 0x8020; dfull[0] = dfull[1] = 1; stale = 0; sfire = 80; recolour = 2; gver++; if (!amode) sound();
 }
 /* F5: the game waits while two pages tell about the modes (tools/font8.py). Fire turns the page; F5 or ESC leads back at once. */
 static void remode(void);
@@ -194,11 +195,11 @@ static const struct { u8 page, x, y, c; const char *t; } hline[] = {        /* c
     {0, 1, 68, 4, "F2"}, {0, 4, 68, 6, "GRAPHICS"}, {0, 2, 79, 2, "MSX"}, {0, 11, 79, 1, "THE ORIGINAL LOOK"}, {0, 2, 89, 2, "AMIGA"}, {0, 11, 89, 1, "SHADOWS AND CLOUDS"},
     {0, 2, 99, 2, "AGA"}, {0, 11, 99, 1, "REDRAWN, 256 COLOURS"}, {0, 2, 109, 2, "AGA+"}, {0, 11, 109, 1, "LIGHTS AND GLOW"},
     {0, 1, 125, 4, "F3"}, {0, 4, 125, 6, "BULLET HELL"}, {0, 2, 136, 2, "ON"}, {0, 11, 136, 1, "MANY MORE BULLETS"}, {0, 2, 146, 2, "SURVIVAL"}, {0, 11, 146, 1, "BEAT THE CLOCK"},
-    {0, 1, 160, 4, "M"}, {0, 4, 160, 6, "MUSIC PLAYER"}, {0, 17, 160, 2, "ON THE TITLE"}, {0, 1, 171, 4, "D"}, {0, 4, 171, 6, "DEMO"}, {0, 17, 171, 2, "ON THE TITLE"}, {0, 1, 184, 4, "FIRE"}, {0, 6, 184, 2, "NEXT PAGE"}, {0, 1, 196, 4, "F5"}, {0, 6, 196, 2, "BACK TO THE GAME"},
+    {0, 1, 160, 4, "M"}, {0, 4, 160, 6, "MUSIC PLAYER"}, {0, 17, 160, 2, "ON THE TITLE"}, {0, 1, 171, 4, "D"}, {0, 4, 171, 6, "DEMO"}, {0, 17, 171, 2, "ON THE TITLE"}, {0, 1, 184, 4, "FIRE"}, {0, 6, 184, 2, "NEXT PAGE"}, {0, 17, 184, 4, "ESC"}, {0, 21, 184, 2, "QUIT GAME"}, {0, 1, 196, 4, "F5"}, {0, 6, 196, 2, "BACK TO THE GAME"},
     {1, 255, 8, 4, "ABOUT ZANAC " VERSION},
     {1, 1, 26, 6, "WHAT YOU NEED"}, {1, 1, 37, 2, "MSX,AMIGA"}, {1, 12, 37, 1, "ANY PAL AMIGA, 1 MB"}, {1, 1, 47, 2, "AGA"}, {1, 12, 47, 1, "A1200 OR A4000"}, {1, 1, 57, 2, "AGA+"}, {1, 12, 57, 1, "68030 AND FAST RAM"},
     {1, 1, 67, 2, "KICKSTART"}, {1, 12, 67, 1, "1.3 OR NEWER"}, {1, 1, 77, 2, "JOYSTICK"}, {1, 12, 77, 1, "PORT 2, OR KEYBOARD"},
-    {1, 255, 98, 6, "ORIGINAL SLOP PORT BY"}, {1, 255, 110, 4, "KARL @ RETRO32"}, {1, 255, 124, 2, "USING CLAUDE CODE"},
+    {1, 255, 98, 6, "ORIGINAL SLOP PORT BY"}, {1, 255, 110, 4, "KARL @ RETRO32"}, {1, 255, 124, 2, "USING CLAUDE OPUS 5.6"},
     {1, 255, 142, 1, "NO CODING SKILLS"}, {1, 255, 152, 1, "JUST A LITTLE CREATIVITY"}, {1, 255, 162, 1, "AND A LOT OF TESTING"}, {1, 255, 172, 1, "AND BUG FIXING"},
     {1, 1, 196, 4, "F5"}, {1, 6, 196, 2, "BACK TO THE GAME"},
 };
@@ -208,7 +209,7 @@ static void helpdraw(u8 page) {
 }
 static void helppage(void) {
     u16 i; u16 *c = cop[0]; u8 m = amode, page, up;
-    bsync(); wait50(); HWL(0x80) = (u32)dark; HW(0x96) = 0x0020; for (i = 0; i < 8; i++) HWL(0x144 + 8 * i) = 0; wait50();
+    bsync(); nosprites();
     if (!amode) for (i = 0; i < 4; i++) HW(0xa8 + 16 * i) = 0;
     *c++ = 0x100; *c++ = 0x4200; *c++ = 0x102; *c++ = 0; *c++ = 0x108; *c++ = BL - 32; *c++ = 0x10a; *c++ = BL - 32; c = window(c, 0, 212);
     for (i = 0; i < 4; i++) { u32 a = (u32)buf[0] + 4 + 40 * i; *c++ = 0xe0 + 4 * i; *c++ = a >> 16; *c++ = 0xe2 + 4 * i; *c++ = a; }

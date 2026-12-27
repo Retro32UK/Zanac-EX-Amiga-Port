@@ -102,6 +102,31 @@ irq6:	movem.l	%d0-%d2/%a0-%a1,-(%sp)
 	jsr	music6
 	movem.l	(%sp)+,%d0-%d2/%a0-%a1
 	rte
+	.ifdef	WEB
+| sleeps until the vertical blank has asked for its interrupt; whoever calls this looks at the request, so it stays
+	.globl	nap
+nap:	move.w	HW+0x1c,%d0
+	btst	#6,%d0				| the queue of blits is at work: no sleep
+	bne.s	9f
+	move	%sr,-(%sp)
+	move	#0x2700,%sr
+	move.l	0x6c.w,-(%sp)
+	move.l	#napirq,0x6c.w
+	move.w	#0xc020,HW+0x9a
+1:	move	#0x2700,%sr			| nothing can come between the look and the sleep
+	btst	#5,HW+0x1f
+	bne.s	2f
+	stop	#0x2200
+	bra.s	1b
+2:	move.w	#0x4020,HW+0x9a
+	move.l	(%sp)+,0x6c.w
+	or.w	#0x8000,%d0
+	move.w	%d0,HW+0x9a
+	move	(%sp)+,%sr
+9:	rts
+napirq:	move.w	#0x0020,HW+0x9a
+	rte
+	.endif
 irqx:	move.w	#0x1fdf,HW+0x9c
 	rte
 

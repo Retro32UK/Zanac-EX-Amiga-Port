@@ -89,7 +89,7 @@ static void amist(struct rgb g) {
         for (n = 0; n < 2; n++) for (i = 241 + k; i < 256; i += 4) aset(i, x, al[n]); }
 }
 __attribute__((noipa)) static void ashake(u16 v) { al[0][acon1] = al[1][acon1] = v; }
-__attribute__((noipa)) static void afmode(u16 v) { al[0][afm] = al[1][afm] = v; }
+__attribute__((noipa)) static void afmode(u16 v) { if (v > 3) wide = 1; al[0][afm] = al[1][afm] = v; }
 /* a step of the gradients: three colours of the ground and the one the backdrop shows through, each on the three kinds of backdrop, light and in shadow */
 static struct rgb gbase[4]; static u8 gnum[4];
 static u8 LATE darkg[256], LATE darkb[256];        /* a value in shadow: times 152 / 256, 200 / 256 */

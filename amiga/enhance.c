@@ -229,7 +229,7 @@ static u8 modeshown = 99;                       /* 99: everything has to be show
 static void remode(void) {                      /* after a change of mode */
     u16 i;
     if (gmode == modeshown) return;
-    bsync();
+    bsync(); if (wide && gmode < 2) { nosprites(); HW(0x96) = 0x8020; }
     modeshown = gmode; bar = 0; hold = tshown ? 0x60 : 0; ashow = 0; dfull[0] = dfull[1] = 1; recolour = 2; gkey = 0; gset = 0; tn = 0; tshown = 0; gver++; colours();
     for (i = 0; i < NBOB; i++) bobkey[i] = 0;
 }
@@ -256,6 +256,7 @@ static u32 *gfx_init(u32 *d) {                  /* builds everything in chip mem
     d += (n + 1) >> 1; s += n;
     dark = (u16 *)d; dark[0] = 0x106; dark[1] = 0x0c00; dark[2] = 0x100; dark[3] = 0x200; dark[4] = 0x180; dark[5] = 0; dark[6] = 0xffff; dark[7] = 0xfffe; d += 4;
     cloud = d; for (n = 0; n < 8; n++) { u32 a = (u32)(d + (u16)mul(n, CLEN)); tl[29 + 4 * n] = a >> 16; tl[31 + 4 * n] = a; } for (n = 0; n < 8; n++) for (i = 0; i < CLEN; i++, s += 2) *d++ = (u32)s[0] << 16 | s[1];
+    for (n = 0; n < 8; n++) cloud[(u16)mul(n, CLEN) + HELP] = 0;      /* the sprites end above the help: they had an empty part beside it, in its yellow */
     chk = d; for (n = 0; n < 18; n++) for (i = 0; i < 4; i++) *d++ = n & 1 ? 0x55555555 : 0xaaaaaaaa;
     v = (const u32 *)s; bimg = v;
     for (n = 0; n < 3; n++) for (i = 0; i < 8; i++) { blist[n][i] = d; *d = 0; d += BLL; }

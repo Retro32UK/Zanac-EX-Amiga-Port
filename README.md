@@ -80,7 +80,7 @@ The same disk detects the machine: Kickstart 1.3 to 3.1, A500 to A1200 / 68060.
   whether the soundtrack plays the right notes on time (`MUSIC=0` for the original sound). `make amigatest` does all areas.
 - `tools/mkadf.py DEBUGBAR AREA=6` builds a disk that plays by itself and counts late frames in the status bar
 
-V14 itself has run in emulators only, earlier versions also on a real A500 and an A1200 with 68060. Not tested: the ending. Areas 11 and 12 only by the picture comparison of the MSX mode.
+V16 itself has run in emulators only, earlier versions also on a real A500 and an A1200 with 68060. Not tested: the ending. Areas 11 and 12 only by the picture comparison of the MSX mode.
 
 ## The sky gradient
 *Here's one for obviousdisaster: "pinching the background gradient for future use though 😄"*

@@ -11,7 +11,7 @@ static void prect(u16 x, u16 y, u16 w, u16 h, u8 c) {
 static void pageclear(void) { u32 *d = (u32 *)buf[0]; u16 i; for (i = 0; i < 212 * BL / 4; i++) *d++ = 0; }
 static void pageopen(void) {                    /* a page of 16 colours in the first buffer, as for the help */
     u16 i, *c = cop[0];
-    bsync(); wait50(); HWL(0x80) = (u32)dark; HW(0x96) = 0x0020; for (i = 0; i < 8; i++) HWL(0x144 + 8 * i) = 0; wait50();
+    bsync(); nosprites();
     *c++ = 0x100; *c++ = 0x4200; *c++ = 0x102; *c++ = 0; *c++ = 0x108; *c++ = BL - 32; *c++ = 0x10a; *c++ = BL - 32; c = window(c, 0, 212);
     for (i = 0; i < 4; i++) { u32 a = (u32)buf[0] + 4 + 40 * i; *c++ = 0xe0 + 4 * i; *c++ = a >> 16; *c++ = 0xe2 + 4 * i; *c++ = a; }
     for (i = 1; i < 16; i++) { *c++ = 0x180 + 2 * i; *c++ = deckpal[i]; } *c++ = 0x180; *c++ = 0; *c++ = 0xffff; *c++ = 0xfffe;
@@ -93,7 +93,7 @@ static const struct { u8 page, y, z, c; const char *t; } dline[] = {
     {8, 16, 2, 4, "HOW WE TESTED"}, {8, 48, 1, 5, "SIDE BY SIDE"}, {8, 62, 1, 2, "THE ORIGINAL ROM AND THE PORT"}, {8, 74, 1, 2, "RAN NEXT TO EACH OTHER"}, {8, 86, 1, 2, "AND THE PICTURES WERE COMPARED"},
     {8, 110, 1, 5, "ON REAL MACHINES"}, {8, 124, 1, 2, "PLUS PHOTOS OF EVERY GLITCH"}, {8, 136, 1, 2, "ON A REAL A500 AND A1200"}, {8, 160, 1, 1, "IT EVEN CURES A CRASH THAT WAS"}, {8, 172, 1, 1, "IN THE GAME SINCE 1986"},
     {9, 16, 2, 4, "A CONFESSION"}, {9, 52, 2, 5, "KARL"}, {9, 74, 1, 5, "@ RETRO32.COM"}, {9, 96, 1, 2, "IS NOT A REAL AMIGA DEVELOPER"}, {9, 116, 2, 4, "HE WISHES! :D"}, {9, 146, 1, 1, "PORTED WITH CLAUDE CODE"}, {9, 172, 1, 6, "SUPPORT PROPER AMIGA DEVS"}, {9, 184, 1, 6, "BUY THEIR GAMES"},
-    {10, 16, 2, 4, "RETRO32 BBS"}, {10, 48, 2, 5, "BBS.RETRO32.COM"}, {10, 72, 2, 5, "PORT 1137"}, {10, 112, 1, 2, "GREETS TO TTE, FUZION, SPAG"}, {10, 124, 1, 2, "AND ALL REAL AMIGA DEVELOPERS"}, {10, 150, 1, 1, "ORIGINAL GAME BY COMPILE 1986"}, {10, 192, 1, 6, "ONCE MORE FROM THE START"},
+    {10, 16, 2, 4, "RETRO32 BBS"}, {10, 48, 2, 5, "BBS.RETRO32.COM"}, {10, 72, 2, 5, "PORT 1337"}, {10, 112, 1, 2, "GREETS TO TTE, FUZION, SPAG"}, {10, 124, 1, 2, "AND ALL REAL AMIGA DEVELOPERS"}, {10, 150, 1, 1, "ORIGINAL GAME BY COMPILE 1986"}, {10, 192, 1, 6, "ONCE MORE FROM THE START"},
 };
 /* a page: 128 + number, seconds; or play: the look (9: the best there is), the sound, bullet hell, area, weapon, seconds */
 static const struct { u8 what, need, snd, hell, area, weapon, secs; } dplan[] = {

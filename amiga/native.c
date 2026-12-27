@@ -500,6 +500,18 @@ if (!over) o = drawbobs(list, q, o, d + 4);
     }
 }
 /* ---- sound: three square waves and noise */
+/* The keyboard sends nothing more until its last code has been acknowledged. After 1/7 second it loses its step, and codes of its own making and
+   lost key-ups follow: a cursor key then stays down for good. So every wait for the next picture looks after it as well (wait50) */
+static u8 kq[16], kr, kw, klost;
+static void keypoll(void) {
+    if (CIAA(13) & 8) {
+        u8 k = ~CIAA(12); u16 d; k = k >> 1 | k << 7;     /* the key-up bit comes last */
+        CIAA(14) |= 0x40; for (d = 0; d < 3; ) { u8 l = HW(6) >> 8; while ((HW(6) >> 8 & 255) == l) ; d++; } CIAA(14) &= ~0x40;
+        if (k > 0xf8 || (u8)(kw - kr) > 15) klost = 1; else kq[kw++ & 15] = k;        /* out of step, or too many: nobody knows what is down */
+    }
+}
+static void nokeys(void) { u16 i; keypoll(); kr = kw; klost = 0; for (i = 0; i < 12; i++) keys[i] = 255; }
+static u8 wide; static void nosprites(void); static u8 pressed(void);   /* wide: the sprites hold 64 pixels */
 #include "music.c"
 #include "bullets.c"
 #include "enhance.c"
@@ -533,12 +545,12 @@ static const u8 kmap[128] = {                   /* row << 3 | bit, + 1 */
 static u8 sfire, god, cheated, helpw, meltw;                  /* for tests: Ctrl with I, the ship cannot die; with N, on to the next area */
 static void input(void) {
     static u8 ctrl, gflash;
-    u16 j = HW(0x0c), d; u8 v = 0;
-    if (CIAA(13) & 8) {
-        u8 k = ~CIAA(12), u, m; k = k >> 1 | k << 7;     /* the key-up bit comes last */
-        CIAA(14) |= 0x40; for (d = 0; d < 3; ) { u8 l = HW(6) >> 8; while ((HW(6) >> 8 & 255) == l) ; d++; } CIAA(14) &= ~0x40;
-        u = k & 0x80; m = kmap[k & 127]; if (k == 0x50) amode = amode == 2 ? 0 : amode + 1; if (k == 0x51) gmode = gmode == gmax ? 0 : gmode + 1; if (k == 0x52) { bhell = bhell == 2 ? 0 : bhell + 1; }   /* F1 F2 F3 */
+    u16 j = HW(0x0c); u8 v = 0;
+    keypoll(); if (klost) { nokeys(); ctrl = 0; }
+    if (kr != kw) {
+        u8 k = kq[kr++ & 15], u, m; u = k & 0x80; m = kmap[k & 127]; if (k == 0x50) amode = amode == 2 ? 0 : amode + 1; if (k == 0x51) gmode = gmode == gmax ? 0 : gmode + 1; if (k == 0x52) { bhell = bhell == 2 ? 0 : bhell + 1; }   /* F1 F2 F3 */
         if (k == 0x21 && !ctrl) meltw = 1; if (k == 0x37 && !ctrl) playw ^= 1; if (k == 0x22 && !ctrl) demow = !demow; if (k == 0x45) playw = demow = 0; if (k == 0x54) helpw ^= 1; if (k == 0x45 && helpw) { helpw = 0; m = 0; }       /* F5, ESC */
+        else if (k == 0x45 && vr[0] & 0x10 && !(Z(0xc010) & 0x80)) { Z(0xc010) |= 2; sfire = 80; m = 0; }      /* ESC gives up: the end of the game, and a press of fire for its tune */
         if ((k & 127) == 0x63) ctrl = !u;
         if (ctrl && k == 0x17) { god ^= 1; gflash = 100; ask[1] = god ? 23 : 255; if (!god && Z(0xc405) & 0x80) Z(0xc416) = 1; }
         if ((ctrl || tr_skip) && k == 0x36 && Z(0xc400) == 0x81 && !(Z(0xc010) & 0x80)) { u8 a = Z(0xc081); if (a > 11) Z(0xc010) |= 0x28; else { Z(0xc082) = a + 1; Z(0xc010) |= 0x20; } cheated = 1; }      /* the mark of the game's own warp, which works in a base as well */
@@ -547,6 +559,7 @@ static void input(void) {
     }
     if (((j >> 1) ^ j) & 0x100) v |= 1; if (((j >> 1) ^ j) & 1) v |= 2;
     if (j & 0x200) v |= 4; if (j & 2) v |= 8;
+    if (v) keys[8] |= 0xf0;                     /* who uses the stick does not hold a cursor key */
     if (!(CIAA(0) & 0x80)) v |= 0x30;                    /* one button does both jobs, as SPACE does on the MSX */
     if (!(HW(0x16) & 0x4000)) v |= 0x20;
     if (sfire) { sfire--; if (sfire & 4) v |= 0x30; }       /* the page of the best times closes the game: on to the title */
@@ -584,6 +597,7 @@ void vbl(void) {
 #endif
     late = qon; if (late) qnext();
     beat = 0; { static u8 was; u8 now = Z(0xc021); if (vr[0] & 0x10 && now && (now > was || was == 255)) { if (now == 255) now = 1, Z(0xc021) = 1; if (++stuck > 500) crash(90, (u16 *)frame3); } else stuck = 0; was = now; }       /* ten seconds without a sign of life */
+    if (vr[0] & 0x10) bar = 0;                  /* the game draws where the help below the title stands: it has to be written again */
     frames++; trainer(); surv(); sprites(); input(); demo(); if (playw && !demow) deck(); if (meltw) melt(); if (helpw) helppage(); remode(); newtune();
     if (Z(0xc021) && Z(0xf3e0) & 0x20 && vr[0] & 0x10) busy = ashow ? 12 : 40; else if (busy) busy--;      /* the game is behind: no extras for a while */
 #ifdef DEBUGBAR
@@ -604,7 +618,25 @@ void vblend(void) {
 }
 extern const u16 intro_pic[], select_pic[]; extern const u32 slop_bin[], slop_end[];
 #define SPLAT 34                                /* when the stamp hits the page */
-static void wait50(void) { beat = 0; HW(0x9c) = 0x20; HW(0x9c) = 0x20; (void)HW(0x1e); while (!(HW(0x1e) & 0x20)) ; }
+#ifdef WEB                                      /* the processor sleeps while it waits: an emulator then has next to nothing to do */
+void nap(void);
+#else
+#define nap()
+#endif
+static void wait50(void) { beat = 0; HW(0x9c) = 0x20; HW(0x9c) = 0x20; (void)HW(0x1e); nap(); while (!(HW(0x1e) & 0x20)) ; keypoll(); }
+/* No sprites from now on, and the black list is on show. A sprite whose DMA stops in the middle stays, one line repeated all the way down, until its control word is
+   written; writing its data starts it instead. On AGA the clouds are 64 pixels wide, and the processor reaches only the first 16 of them: the rest stays in the chip
+   and comes out later, in other modes too. Only DMA as wide as that clears them: one picture with an empty sprite of one line in every channel */
+static void unarm(void) { u16 i; HW(0x96) = 0x0020; HW(0x1fc) = 0; for (i = 0; i < 8; i++) HWL(0x140 + 8 * i) = 0; }
+static void nosprites(void) {
+    wait50(); HWL(0x80) = (u32)dark; unarm(); wait50(); unarm();
+    if (wide) {
+        u16 *c = cop[1], i; u32 *z = (u32 *)((u32)(cop[1] + 128) + 15 & ~15UL); wide = 0;
+        for (i = 0; i < 12; i++) z[i] = 0; z[0] = 0x30400000; z[2] = 0x31000000;
+        *c++ = 0x1fc; *c++ = 15; *c++ = 0x100; *c++ = 0x200; *c++ = 0x180; *c++ = 0; for (i = 0; i < 8; i++) { *c++ = 0x120 + 4 * i; *c++ = (u32)z >> 16; *c++ = 0x122 + 4 * i; *c++ = (u32)z; } *c++ = 0xffff; *c++ = 0xfffe;
+        HWL(0x80) = (u32)cop[1]; wait50(); HW(0x96) = 0x8020; wait50(); wait50(); HWL(0x80) = (u32)dark; unarm(); wait50(); unarm();
+    }
+}
 static u8 pressed(void) { return (CIAA(0) & 0xc0) != 0xc0; }        /* fire, or the left mouse button */
 static void show(const u16 *p, u16 k) {         /* its colours, k sixteenths bright */
     u16 i; for (i = 0; i < 16; i++) { u16 c = p[i]; HW(0x180 + 2 * i) = mul(c >> 8, k) >> 4 << 8 | mul(c >> 4 & 15, k) >> 4 << 4 | mul(c & 15, k) >> 4; }

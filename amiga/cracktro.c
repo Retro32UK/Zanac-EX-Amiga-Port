@@ -8,13 +8,12 @@ static u8 *cr_txt, *cr_cube[2], *cr_star, *cr_strip; static u16 *cr_cop[2]; stat
 #define SCRY 208                                /* the scroller's part of the screen */
 static const char cr_scroll[] = "YO! RETRO32 IS BACK ON THE WIRE WITH ZANAC EX PLUS 6 ... FROM THE MSX2 TO YOUR AMIGA, AND IT ONLY TOOK 40 YEARS ...    "
     "NOTHING WAS CRACKED HERE. IT WAS PORTED BY A ROBOT, WHICH IS WORSE ...    PICK YOUR CHEATS, NOBODY IS LOOKING ...    "
-    "NOW CALL THE BEST BOARD IN TOWN: RETRO32 BBS ... BBS.RETRO32.COM ... PORT 1137 ... NO LAMERS, NO WAITING FOR MUM TO GET OFF THE PHONE ...    "
+    "NOW CALL THE BEST BOARD IN TOWN: RETRO32 BBS ... BBS.RETRO32.COM ... PORT 1337 ... NO LAMERS, NO WAITING FOR MUM TO GET OFF THE PHONE ...    "
     "GREETINGS FLY OUT TO  - TTE -  - FUZION -  - SPAG -  AND ALL THE REAL AMIGA DEVELOPERS WHO COUNT CYCLES AND DO IT PROPERLY. BUY THEIR GAMES! ...    "
     "HELLO TO EVERYBODY WITH A YELLOW A500, A LEAKY CAPACITOR AND A BOX OF DISKS MARKED DO NOT FORMAT ...    "
     "NO GREETINGS TO: DISK 2 OF 11, READ ERRORS, DRIVE CLICK AND THE GURU ...    RESPECT TO COMPILE FOR THE ORIGINAL ...    SPREAD IT, SWAP IT, BUT NEVER SELL IT ...    WRAP!          ";
 static u8 rawkey(void) {                        /* a key that went down, or 255 */
-    u8 k; u16 d; if (!(CIAA(13) & 8)) return 255;
-    k = ~CIAA(12); k = k >> 1 | k << 7; CIAA(14) |= 0x40; for (d = 0; d < 3; ) { u8 l = HW(6) >> 8; while ((HW(6) >> 8 & 255) == l) ; d++; } CIAA(14) &= ~0x40;
+    u8 k; keypoll(); if (kr == kw) return 255; k = kq[kr++ & 15];
     return k & 0x80 ? 255 : k;
 }
 /* ---- tune */
@@ -102,7 +101,7 @@ static void cracktro(void) {
     for (i = 0; i < 1024; i++) { rnd = rnd * 25173 + 13849; cr_wave[256 + i] = rnd >> 8; }
     for (y = 0; y < 56; y++) for (i = 0; i < 11; i++) { *(u16 *)(cr_txt + mul(y + 2, CRL) + 8 + 2 * i) = cr_logo[mul(y, 11) + i]; *(u16 *)(cr_txt + mul(258 + y + 2, CRL) + 8 + 2 * i) = cr_hat[mul(y, 11) + i]; }
     crtext("PRESENTS  ZANAC EX  PLUS 6 TRAINER", 3, 62);
-    crtext("CALL NOW", 16, 157); crlarge("RETRO32 BBS", 9, 167); crlarge("BBS.RETRO32.COM", 1, 185); crtext("PORT", 33, 185); crtext("1137", 33, 194);
+    crtext("CALL NOW", 16, 157); crlarge("RETRO32 BBS", 9, 167); crlarge("BBS.RETRO32.COM", 1, 185); crtext("PORT", 33, 185); crtext("1337", 33, 194);
     for (i = 0; i < 7; i++) crtext(item[i], 6, 76 + 11 * i);
     for (i = 0; i < 8; i++) { for (y = 0; y < 32; y++) spr[i][2 + y] = cr_ball[y]; spr[i][34] = spr[i][35] = 0; }
     for (i = 0; i < NCRS; i++) { rnd = rnd * 25173 + 13849; sx[i] = rnd >> 4 & 1023; if (sx[i] > 639) sx[i] -= 384; sy[i] = (u8)(4 * i + (rnd & 3)); }
@@ -164,7 +163,7 @@ static void cracktro(void) {
         }
     }
     for (i = 0; i < 16; i++) { wait50(); HWL(0x80) = (u32)cr_cop[0]; if (!i) { u16 *q = crlines(cr_cop[0]); HW(0x96) = 0x0120; q[0] = 0xffff; q[1] = 0xfffe; } HW(0x180) = crmix(0xfff, 0, i); for (y = 0; y < 4; y++) HW(0xa8 + 16 * y) = 15 - i; }      /* out with a flash */
-    HW(0x96) = 0x002f; HW(0x9a) = 0; for (i = 0; i < 8; i++) HWL(0x144 + 8 * i) = 0; HW(0x180) = 0; HW(0x104) = 0; bwait(); while (pressed()) wait50();
+    HW(0x96) = 0x002f; HW(0x9a) = 0; for (i = 0; i < 8; i++) HWL(0x140 + 8 * i) = 0; HW(0x180) = 0; HW(0x104) = 0; bwait(); while (pressed()) wait50();
     for (d = (u32 *)buf[0], i = 0; i < 20480; i++) *d++ = 0;
 }
 /* during the game, every picture */

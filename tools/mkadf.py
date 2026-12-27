@@ -28,6 +28,9 @@ for a, b in (('\taddq.b\t#1,18(%a2)\n', '\tjbsr\tz_drone\n'), ('\tmove.b\t8(%a2)
 s0 = s0[:i] + w + s0[j:]
 # a fault of the original: the friendly craft is moved by a jump and not by a call, so when it leaves the screen one address too many comes off the stack and the game runs wild
 a = '| a915 jp nz,mueve_y_pinta\n\tjne\tb06_8449_mueve_y_pinta\n'; assert s0.count(a) == 1; s0 = s0.replace(a, '| a915 jp nz,mueve_y_pinta: called instead\n\tbeq.s\t9f\n\tjbsr\tb06_8449_mueve_y_pinta\n\trts\n9:\n')
+if 'WEB' in sys.argv:       # the game waits for the next picture asleep
+    a = '\nb07_4b2a_espera1:\n'; assert s0.count(a) == 1
+    s0 = s0.replace(a, a + "1:\tbset\t#5,-0x0c20(%a5)\n\tmove\t#0x2700,%sr\n\ttst.b\t-0x3fdf(%a5)\n\tbne.s\t2f\n\tstop\t#0x2000\n\tbra.s\t1b\n2:\tmove\t#0x2000,%sr\n")
 open('build/zanac_amiga.s', 'w').write('\t.globl\tz_drone,z_half\n' + s0)
 # The program is for the 68000. What only runs on AGA machines is compiled for the 68020 as well and takes the place of the first; what
 # both use is there twice, the second under the name xxx__20. Both come from the same source, so they share all their variables.
@@ -62,7 +65,7 @@ sh(P + 'gcc -m68020-60 -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -Wal
 objs = []
 for f in ('amiga/glue', 'runtime/runtime', 'build/zanac_amiga'):
     o = 'build/am_%s.o' % os.path.basename(f); objs.append(o)
-    sh(P + 'as -m68000 %s -I runtime %s.s -o %s' % ('--defsym PROF=1' if 'PROF' in sys.argv else '', f, o))
+    sh(P + 'as -m68000 %s -I runtime %s.s -o %s' % (' '.join('--defsym %s=1' % a for a in ('PROF', 'WEB') if a in sys.argv), f, o))
 objs += ['build/am_native.o', 'build/am_light.o']
 im = []
 for base in (0, 0x01230000):
@@ -105,6 +108,6 @@ disk = bytes(boot) + pay + bytes(load - len(pay)) + apack; assert len(disk) <= 9
 T = 158 * 5632; assert len(disk) <= T        # the last cylinder is for the best survival times, see amiga/disk.c
 disk += bytes(T - len(disk)) + ((b'ZANAC EX BEST 01' + struct.pack('>I', 1)).ljust(512, b'\0') * 11) + ((b'ZANAC EX BEST 01' + struct.pack('>I', 2)).ljust(512, b'\0') * 11)
 assert len(disk) == 901120
-open('build/zanac%s.adf' % ('_debug' if sys.argv[1:] else ''), 'wb').write(disk)
+open('build/zanac%s.adf' % ('-web' if sys.argv[1:] == ['WEB'] else '_debug' if sys.argv[1:] else ''), 'wb').write(disk)
 print('disk: %d of %d used' % (len(disk) if 0 else 1024 + load + len(apack), T)); print('zanac.adf: image %d, %d relocations, chip %d, other memory %d, AGA %d' % (len(a), len(rel), chip2, syms['_end'], asize))
 if chip2 + syms['_end'] + asize > 1980000: sys.exit('failed: too large for the AGA pictures on an A1200 with 2 MB: %d' % (chip2 + syms['_end'] + asize))
