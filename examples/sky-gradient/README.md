@@ -3,7 +3,7 @@
 *Here's one for obviousdisaster, who is "pinching the background gradient for future use though 😄". Pinch away!*
 
 The sunset behind the title of the port, on its own: a generator for your own colours, ready-made copper lists, and a small
-program that shows one. There is nothing of the game in this folder. Use it in your own game.
+program that shows one. There is nothing of the game in this folder. Use it in your own game: this folder is under the [MIT licence](LICENSE).
 
 ![left: 12 bits, plain rounding; middle: 12 bits as made here; right: 24 bits, AGA](sky.png)
 
@@ -15,7 +15,46 @@ program that shows one. There is nothing of the game in this folder. Use it in y
 | `sky.i`, `sky_aga.i` | finished copper lists for assemblers, 12 and 24 bits |
 | `sky.h` | both lists as C arrays, and the colour of each line |
 | `sky.s` | complete example: takes over the machine, fades the sky in, leaves at a mouse click |
+| `colours.png` | the key colours, as shown below |
 | `mkdisk.py` | puts `sky.s` on a boot disk, `sky.adf`, with the GNU assembler |
+
+## The colours
+
+![the key colours of both skies](colours.png)
+
+These are all the colours there are; every line in between is worked out from the two around it. Lines are counted from the top of a picture of 236 lines.
+
+**A500 and every other Amiga: 12 bits.** The value goes straight into `COLOR00` (`$dff180`).
+
+| Line | Colour | On a PC | What it is |
+|---|---|---|---|
+| 0 | `$002` | `#000022` | night blue, nearly black |
+| 40 | `$103` | `#110033` | very dark violet |
+| 100 | `$317` | `#331177` | deep indigo |
+| 150 | `$639` | `#663399` | purple |
+| 185 | `$b4a` | `#bb44aa` | magenta pink |
+| 205 | `$f85` | `#ff8855` | orange |
+| 211 | `$fb6` | `#ffbb66` | warm yellow: the last line of the sky |
+| 212 | `$628` | `#662288` | purple: the horizon, a hard edge |
+| 218 | `$215` | `#221155` | dark violet |
+| 235 | `$102` | `#110022` | very dark violet, the bottom |
+
+**A1200 and A4000: 24 bits.**
+
+| Line | Colour | On a PC | What it is |
+|---|---|---|---|
+| 0 | `$02030f` | `#02030f` | nearly black |
+| 45 | `$0d0a35` | `#0d0a35` | midnight blue |
+| 100 | `$35166b` | `#35166b` | deep violet |
+| 145 | `$73309a` | `#73309a` | purple |
+| 178 | `$b9488f` | `#b9488f` | rose |
+| 198 | `$f07a5a` | `#f07a5a` | coral |
+| 211 | `$ffc266` | `#ffc266` | golden yellow: the last line of the sky |
+| 212 | `$7c3a80` | `#7c3a80` | dusky purple: the horizon, a hard edge |
+| 218 | `$3a1f66` | `#3a1f66` | dark violet |
+| 235 | `$0c0a30` | `#0c0a30` | midnight blue, the bottom |
+
+In between, the A500's sky comes to 43 different colours on 256 lines, the A1200's to 252.
 
 ## How it works
 
@@ -29,10 +68,7 @@ memory for pictures, no blitter and no processor time, and it fills the borders 
 
 A line whose colour is the same as the one before gets no entry. The whole sky is about 1.3 KB of chip memory, about 5 KB for AGA.
 
-**2. A few key colours, straight lines between them.** This is the whole sunset (line:colour, for a picture of 236 lines):
-
-    A500    0:002 40:103 100:317 150:639 185:b4a 205:f85 211:fb6 | 212:628 218:215 235:102
-    A1200   0:02030f 45:0d0a35 100:35166b 145:73309a 178:b9488f 198:f07a5a 211:ffc266 | 212:7c3a80 218:3a1f66 235:0c0a30
+**2. A few key colours, straight lines between them.** The ten colours above are the whole sunset.
 
 What makes it look like an evening: more than half of it is nearly dark; the keys move closer together towards the horizon, so the colour
 changes fastest there; it goes through purple and pink instead of straight from blue to orange, which would turn grey in the

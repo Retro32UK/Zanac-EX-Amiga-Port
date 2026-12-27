@@ -7,12 +7,25 @@ developer. Support proper Amiga developers: buy their games.
 
 ## This is source code only
 The game belongs to its rights holders. The ROM, its disassembly, everything made from them and the finished disk are **not** in this repository.
-To build the disk you need, besides Python 3 with numpy and Pillow, gcc, and the `m68k-linux-gnu` gcc and binutils:
+But if you own the game, one command makes the disk from your own copy of the ROM.
 
-* `zanacex.rom` in this folder: your own 128 KB dump, sha1 `23e702084e3031158a50a0560746767bbc1b7bee`.
-* `listing/src`: the listing from [antxiko/ZanacEx-disassembly](https://github.com/antxiko/ZanacEx-disassembly).
-* `listing/font8.bin` (39 letters of 8 bytes) and `listing/shapes.bin` (511 sprite shapes of 128 bytes): taken from the running game, so they
-  are not here either. **There is no ready-made script yet that makes them from a ROM, so a fresh checkout does not build the disk without them.**
+## Building the disk
+On Linux (Debian or Ubuntu; on Windows inside WSL):
+
+    sudo apt install git make gcc gcc-m68k-linux-gnu binutils-m68k-linux-gnu python3-numpy python3-pil fonts-dejavu-core
+    git clone https://github.com/Retro32UK/Zanac-EX-Amiga-Port
+    cd Zanac-EX-Amiga-Port
+    cp /path/to/your/dump zanacex.rom
+    make disk
+
+`zanacex.rom` is your own dump of the 128 KB cartridge, sha1 `23e702084e3031158a50a0560746767bbc1b7bee`; anything else is refused.
+After less than a minute there is `build/zanac.adf`, for an emulator or a real floppy. It contains the game, so keep it to yourself.
+
+What `make disk` does:
+
+1. fetches the commented listing from [antxiko/ZanacEx-disassembly](https://github.com/antxiko/ZanacEx-disassembly) into `listing/src`, without which this port would not exist;
+2. `tools/takeout.py` takes the lettering and the 511 sprite shapes out of your ROM. The repository only says where they are (`tools/shapes.txt`);
+3. `tools/mkadf.py` translates, draws, composes and packs everything.
 
 Third-party code used by the tests: [Musashi](tests/third_party/musashi) (68000) and [z80](tests/third_party/z80), each under its own licence.
 
@@ -48,7 +61,7 @@ Known limits of the comparison:
 ## The Amiga disk
 
 `make adf` builds `build/zanac.adf`: a bootable PAL disk for an A500 with 1 MB (512 KB chip + 512 KB other memory).
-Needs your own `zanacex.rom`; the disk contains the game's data, so it is for your own use only.
+`make disk` does that as well, after fetching what is missing. Needs your own `zanacex.rom`; the disk contains the game's data, so it is for your own use only.
 
 Joystick in port 2. Fire skips the intro and does both jobs (shoot, special weapon), as SPACE does on the MSX.
 The same disk detects the machine: Kickstart 1.3 to 3.1, A500 to A1200 / 68060.
@@ -74,13 +87,18 @@ V14 itself has run in emulators only, earlier versions also on a real A500 and a
 
 The sunset on the title uses no bitplanes. The copper gives colour 0 a new value on every line, between a few key colours:
 
-    line:colour   0:002 40:103 100:317 150:639 185:b4a 205:f85 211:fb6, then below the horizon 212:628 218:215 235:102
+![the key colours](examples/sky-gradient/colours.png)
+
+| | Sky, from the top down | Below the horizon |
+|---|---|---|
+| A500 | `$002` `$103` `$317` `$639` `$b4a` `$f85` `$fb6` | `$628` `$215` `$102` |
+| A1200 | `$02030f` `$0d0a35` `$35166b` `$73309a` `$b9488f` `$f07a5a` `$ffc266` | `$7c3a80` `$3a1f66` `$0c0a30` |
 
 An A500 has only 16 steps of each of red, green and blue, so half of each line's rounding error is handed on to the next line. That breaks up the
 bands. On AGA machines the copper writes 24-bit colours in two halves instead.
 
 **[examples/sky-gradient](examples/sky-gradient)** has it ready for your own game: how it works in detail, a generator for any colours,
-copper lists for assembler and C, and a complete example with a fade. Nothing of the game is in there.
+copper lists for assembler and C, and a complete example with a fade. Nothing of the game is in there, and that folder is under the MIT licence.
 
 ![the sky: plain 12 bits, 12 bits as done here, 24 bits](examples/sky-gradient/sky.png)
 

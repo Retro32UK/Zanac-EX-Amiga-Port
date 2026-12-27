@@ -1,4 +1,4 @@
-# Needs: python3, gcc, binutils-m68k-linux-gnu, pasmo
+# Needs: python3 with numpy and Pillow, gcc, gcc-m68k-linux-gnu, binutils-m68k-linux-gnu, git, fonts-dejavu-core
 # listing/src: the sources of github.com/antxiko/ZanacEx-disassembly
 all: build/zanacex.o
 
@@ -30,8 +30,21 @@ $(P): play%: build/harness.so
 	sh tests/play_group.sh $*
 .PHONY: all test $(P) $(G) $(O)
 
-.PHONY: adf amigatest
+.PHONY: disk adf amigatest
+# from your own zanacex.rom to build/zanac.adf: fetches the listing, takes the letters and sprites out of the ROM, builds
+LISTING = 39396e8c97aea96c585d7cb13ad25b2460950085
+disk: listing/src
+	python3 tools/takeout.py
+	$(MAKE) adf
+	@echo; echo "Done: build/zanac.adf. It contains the game: for your own use, not for sharing."
+listing/src:
+	@test -f zanacex.rom || { echo "zanacex.rom is missing: put your own copy of the game here"; exit 1; }
+	mkdir -p build listing
+	test -d build/disassembly || git clone -q https://github.com/antxiko/ZanacEx-disassembly build/disassembly
+	git -C build/disassembly checkout -q $(LISTING)
+	cp -r build/disassembly/src listing/src
 adf:
+	mkdir -p build
 	python3 tools/mkadf.py
 amigatest: adf
 	sh tests/build_harness.sh
