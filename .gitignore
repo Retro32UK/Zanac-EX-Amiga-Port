@@ -1,0 +1,5 @@
+build/
+*.rom
+*.adf
+__pycache__/
+listing/
